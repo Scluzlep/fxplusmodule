@@ -4,6 +4,12 @@
 
 ## 更新日志
 
+### v1.5
+- 新增 `ApkSigningCertReader` 直接解析已安装 FX 安装包的真实签名证书，绕过部分修改版内置签名伪装模块（如 `killPM`）导致的 SHA-1 读取失真。
+- 新增 `androidx.browser.customtabs.*` 运行时 DEX 垫片注入，修复部分精简/汉化版 FX 9.1.0.8 点击 Google 账号登录时的 `NoClassDefFoundError` 闪退。
+- 新增可选的「Google Drive 优选 IP 直连」开关与节点探测管理（支持真实 SNI 与 `g.cn` SNI 伪装回退、Google Trust 证书校验及无可用节点自动回退）。
+- 推进模块默认版本至 `1.5`（`versionCode = 1005001`）。
+
 ### v1.2
 - 将应用显示名称统一更名为 `fxplusmodule`，并更新管理端标题与 FX 设置弹窗中的跳转/提示文案。
 - 更新自适应启动图标为 FX 风格并增加右上角 `+` 徽标（支持 Monochrome 主题图标）。

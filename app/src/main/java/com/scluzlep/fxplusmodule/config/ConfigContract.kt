@@ -26,6 +26,7 @@ object ConfigContract {
     const val FX_VERSION_CODE_9108 = 9108L
 
     const val PREFS_NAME_LOCAL = "fxplusmodule_local"
+    const val PREFS_NAME_GDRIVE_DIRECT_CACHE = "fxplusmodule_gdrive_direct_cache"
     const val PREFETCH_CACHE_DIR_NAME = "fxplus_prefetch"
     const val BYTES_PER_MIB = 1024L * 1024L
 
@@ -47,6 +48,7 @@ object ConfigContract {
     const val KEY_ENABLE_ANDROID_DATA_ACCESS = "enable_android_data_access"
     const val KEY_GOOGLE_DRIVE_CLIENT_ID = "google_drive_client_id"
     const val KEY_GOOGLE_DRIVE_CLIENT_SECRET = "google_drive_client_secret"
+    const val KEY_ENABLE_GOOGLE_DRIVE_DIRECT = "enable_google_drive_direct"
     const val KEY_DEBUG_LOGGING = "debug_logging"
     const val KEY_UPDATED_AT_MS = "updated_at_ms"
 
@@ -91,5 +93,6 @@ object ConfigContract {
     const val DEFAULT_ENABLE_ANDROID_DATA_ACCESS = true
     const val DEFAULT_GOOGLE_DRIVE_CLIENT_ID = ""
     const val DEFAULT_GOOGLE_DRIVE_CLIENT_SECRET = ""
+    const val DEFAULT_ENABLE_GOOGLE_DRIVE_DIRECT = false
     const val DEFAULT_DEBUG_LOGGING = false
 }

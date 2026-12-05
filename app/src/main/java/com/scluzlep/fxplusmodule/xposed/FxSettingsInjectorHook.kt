@@ -828,6 +828,38 @@ object FxSettingsInjectorHook {
                 }
             }
 
+            addSwitchRow(
+                activity, container, palette,
+                title = "Google Drive 优选 IP 直连",
+                summary = "扫描可用 Google 前端 IP 直连传输与刷新（首次网页登录仍需代理）",
+                checked = cfg.enableGoogleDriveDirect
+            ) { checked ->
+                commitUpdate { it.copy(enableGoogleDriveDirect = checked) }
+                if (checked) {
+                    val actRef = WeakReference(activity)
+                    val appCtx = activity.applicationContext ?: activity
+                    GoogleDriveDirectProber.probeAsync(appCtx, forceRescan = false) {
+                        val act = actRef.get() ?: return@probeAsync
+                        if (!act.isFinishing && !act.isDestroyed) {
+                            act.runOnUiThread {
+                                if (!act.isFinishing && !act.isDestroyed) {
+                                    render()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (cfg.enableGoogleDriveDirect) {
+                addGoogleDriveDirectStatusCard(
+                    activity = activity,
+                    container = container,
+                    palette = palette,
+                    onRefresh = { render() }
+                )
+            }
+
             addDivider(activity, container, palette)
             addCacheFooter(
                 symbols = symbols,
@@ -926,6 +958,83 @@ object FxSettingsInjectorHook {
             context.packageManager.getPackageInfo(packageName, 0)
             true
         }.getOrDefault(false)
+    }
+
+    private fun addGoogleDriveDirectStatusCard(
+        activity: Activity,
+        container: LinearLayout,
+        palette: FxDialogPalette,
+        onRefresh: () -> Unit
+    ) {
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = dp(activity, 10)
+            setPadding(pad, pad, pad, pad)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(activity, 8).toFloat()
+                setColor(palette.cardBg)
+                setStroke(dp(activity, 1), palette.divider)
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(activity, 4)
+                bottomMargin = dp(activity, 6)
+            }
+        }
+
+        val snap = GoogleDriveDirectProber.snapshot(activity)
+        card.addView(TextView(activity).apply {
+            text = "节点状态：${GoogleDriveDirectProber.getStatusSummary(activity)}"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTextColor(if (snap.endpoints.isNotEmpty()) palette.textPrimary else palette.textSecondary)
+        })
+
+        val btnRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(activity, 8), 0, 0)
+        }
+        btnRow.addView(makeThemedButton(
+            context = activity,
+            label = if (snap.scanning) "探测中..." else "立即探测",
+            primary = true,
+            palette = palette
+        ) {
+            val actRef = WeakReference(activity)
+            val appCtx = activity.applicationContext ?: activity
+            GoogleDriveDirectProber.probeAsync(appCtx, forceRescan = true) {
+                val act = actRef.get() ?: return@probeAsync
+                if (!act.isFinishing && !act.isDestroyed) {
+                    act.runOnUiThread {
+                        if (!act.isFinishing && !act.isDestroyed) {
+                            onRefresh()
+                        }
+                    }
+                }
+            }
+            onRefresh()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f).apply {
+                marginEnd = dp(activity, 6)
+            }
+        })
+        btnRow.addView(makeThemedButton(
+            context = activity,
+            label = "清空节点",
+            primary = false,
+            palette = palette
+        ) {
+            GoogleDriveDirectProber.clearCache(activity)
+            Toast.makeText(activity, "已清空 Google Drive 直连节点缓存", Toast.LENGTH_SHORT).show()
+            onRefresh()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.9f).apply {
+                marginStart = dp(activity, 6)
+            }
+        })
+        card.addView(btnRow)
+        container.addView(card)
     }
 
     private fun addInlineBackendStatusCard(

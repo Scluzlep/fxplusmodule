@@ -63,6 +63,7 @@ class FxPlusModule : XposedModule() {
         ViewerPrefetchHook.clearTransientStateOnHotReload()
         FolderCacheLifecycleHook.clearOnHotReload()
         TouchImageHardwareHook.clearOnHotReload()
+        GoogleDriveDirectHook.clearOnHotReload()
         PrefetchCacheManager.shutdownShared()
         PrivilegedStorageClient.resetOnHotReload()
         param.setSavedInstanceState(currentPackageName.ifBlank { null })
@@ -106,12 +107,15 @@ class FxPlusModule : XposedModule() {
         appInfo: android.content.pm.ApplicationInfo?,
         oldById: MutableMap<String, XposedInterface.HookHandle>?
     ) {
-        val listener: (ModuleConfig, ModuleConfig) -> Unit = { _, newConfig ->
+        val listener: (ModuleConfig, ModuleConfig) -> Unit = { oldConfig, newConfig ->
             PrefetchCacheManager.peekInstance()?.onConfigUpdated(newConfig)
             TouchImageHardwareHook.onConfigChanged(
                 hardwareImageEnabled = newConfig.disableSoftwareImageRendering,
                 hardwareGifEnabled = newConfig.enableHardwareGifPlayback
             )
+            if (!oldConfig.enableGoogleDriveDirect && newConfig.enableGoogleDriveDirect) {
+                GoogleDriveDirectProber.probeAsync(forceRescan = false)
+            }
         }
         configListener = listener
         FxConfigBridge.addListener(listener)
@@ -119,12 +123,20 @@ class FxPlusModule : XposedModule() {
         val currentApp = currentApplicationByReflection()
         currentApp?.applicationContext?.let { attachHostContext(it) }
 
+        val moduleInfo = runCatching { moduleApplicationInfo }.getOrNull()
+        CustomTabsShimInjector.ensureInstalled(
+            targetClassLoader = classLoader,
+            moduleAppInfo = moduleInfo,
+            onInfo = { msg -> log(Log.INFO, TAG, msg) },
+            onWarn = { msg, err -> log(Log.WARN, TAG, msg, err) }
+        )
+
         val versionCode = FxSymbolResolver.detectVersionCode(currentApp, appInfo)
         val symbols = FxSymbolResolver.resolve(
             classLoader = classLoader,
             versionCode = versionCode,
             targetAppInfo = appInfo ?: currentApp?.applicationInfo,
-            moduleAppInfo = runCatching { moduleApplicationInfo }.getOrNull(),
+            moduleAppInfo = moduleInfo,
             onLog = { level, message, err ->
                 if (err != null) {
                     log(level, TAG, message, err)
@@ -199,6 +211,7 @@ class FxPlusModule : XposedModule() {
         AndroidDataAccessHook.install(symbols, installer)
         FxSettingsInjectorHook.install(symbols, installer)
         GoogleDriveOAuthHook.install(symbols, installer)
+        GoogleDriveDirectHook.install(installer)
         BonusLimitsHook.install(symbols, installer)
 
         log(
@@ -212,6 +225,7 @@ class FxPlusModule : XposedModule() {
         val appCtx = context.applicationContext ?: context
         FxConfigBridge.attachContext(appCtx)
         GoogleDriveOAuthHook.attachContext(appCtx)
+        GoogleDriveDirectHook.attachContext(appCtx)
         AndroidDataAccessHook.attachContext(appCtx)
         PrefetchCacheManager.getOrCreate(appCtx) { FxConfigBridge.current }
     }

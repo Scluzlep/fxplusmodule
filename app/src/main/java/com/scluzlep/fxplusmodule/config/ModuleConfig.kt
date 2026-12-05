@@ -25,6 +25,7 @@ data class ModuleConfig(
     val enableAndroidDataAccess: Boolean = ConfigContract.DEFAULT_ENABLE_ANDROID_DATA_ACCESS,
     val customGoogleDriveClientId: String = ConfigContract.DEFAULT_GOOGLE_DRIVE_CLIENT_ID,
     val customGoogleDriveClientSecret: String = ConfigContract.DEFAULT_GOOGLE_DRIVE_CLIENT_SECRET,
+    val enableGoogleDriveDirect: Boolean = ConfigContract.DEFAULT_ENABLE_GOOGLE_DRIVE_DIRECT,
     val debugLogging: Boolean = ConfigContract.DEFAULT_DEBUG_LOGGING,
     val updatedAtMs: Long = 0L
 ) {
@@ -117,6 +118,7 @@ data class ModuleConfig(
             a.enableAndroidDataAccess == b.enableAndroidDataAccess &&
             a.customGoogleDriveClientId == b.customGoogleDriveClientId &&
             a.customGoogleDriveClientSecret == b.customGoogleDriveClientSecret &&
+            a.enableGoogleDriveDirect == b.enableGoogleDriveDirect &&
             a.debugLogging == b.debugLogging
     }
 
@@ -204,6 +206,10 @@ data class ModuleConfig(
                 customGoogleDriveClientSecret = values[ConfigContract.KEY_GOOGLE_DRIVE_CLIENT_SECRET]
                     ?.toString()
                     ?: ConfigContract.DEFAULT_GOOGLE_DRIVE_CLIENT_SECRET,
+                enableGoogleDriveDirect = readBool(
+                    values[ConfigContract.KEY_ENABLE_GOOGLE_DRIVE_DIRECT],
+                    ConfigContract.DEFAULT_ENABLE_GOOGLE_DRIVE_DIRECT
+                ),
                 debugLogging = readBool(
                     values[ConfigContract.KEY_DEBUG_LOGGING],
                     ConfigContract.DEFAULT_DEBUG_LOGGING
@@ -236,6 +242,7 @@ data class ModuleConfig(
                 ConfigContract.KEY_ENABLE_ANDROID_DATA_ACCESS to clean.enableAndroidDataAccess,
                 ConfigContract.KEY_GOOGLE_DRIVE_CLIENT_ID to clean.customGoogleDriveClientId,
                 ConfigContract.KEY_GOOGLE_DRIVE_CLIENT_SECRET to clean.customGoogleDriveClientSecret,
+                ConfigContract.KEY_ENABLE_GOOGLE_DRIVE_DIRECT to clean.enableGoogleDriveDirect,
                 ConfigContract.KEY_DEBUG_LOGGING to clean.debugLogging,
                 ConfigContract.KEY_UPDATED_AT_MS to clean.updatedAtMs
             )
@@ -335,6 +342,11 @@ data class ModuleConfig(
                     ConfigContract.KEY_GOOGLE_DRIVE_CLIENT_SECRET,
                     ConfigContract.DEFAULT_GOOGLE_DRIVE_CLIENT_SECRET
                 ),
+                enableGoogleDriveDirect = readPrefBool(
+                    prefs,
+                    ConfigContract.KEY_ENABLE_GOOGLE_DRIVE_DIRECT,
+                    ConfigContract.DEFAULT_ENABLE_GOOGLE_DRIVE_DIRECT
+                ),
                 debugLogging = readPrefBool(
                     prefs,
                     ConfigContract.KEY_DEBUG_LOGGING,
@@ -372,6 +384,7 @@ data class ModuleConfig(
                 .putBoolean(ConfigContract.KEY_ENABLE_ANDROID_DATA_ACCESS, clean.enableAndroidDataAccess)
                 .putString(ConfigContract.KEY_GOOGLE_DRIVE_CLIENT_ID, clean.customGoogleDriveClientId)
                 .putString(ConfigContract.KEY_GOOGLE_DRIVE_CLIENT_SECRET, clean.customGoogleDriveClientSecret)
+                .putBoolean(ConfigContract.KEY_ENABLE_GOOGLE_DRIVE_DIRECT, clean.enableGoogleDriveDirect)
                 .putBoolean(ConfigContract.KEY_DEBUG_LOGGING, clean.debugLogging)
                 .putLong(ConfigContract.KEY_UPDATED_AT_MS, clean.updatedAtMs)
         }

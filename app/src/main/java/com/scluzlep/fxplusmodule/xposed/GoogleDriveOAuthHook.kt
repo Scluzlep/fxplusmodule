@@ -20,6 +20,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.scluzlep.fxplusmodule.config.ConfigContract
+import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.WeakHashMap
@@ -76,7 +77,7 @@ object GoogleDriveOAuthHook {
     }
 
     @Suppress("DEPRECATION")
-    fun getFxSigningSha1(context: Context): String? {
+    fun getPackageManagerSha1(context: Context): String? {
         return runCatching {
             val pm = context.packageManager
             val pkgInfo = pm.getPackageInfo(
@@ -97,6 +98,22 @@ object GoogleDriveOAuthHook {
                 String.format(Locale.US, "%02X", byte.toInt() and 0xFF)
             }
         }.getOrNull()
+    }
+
+    fun getFxSigningSha1(context: Context): String? {
+        val apkPath = context.applicationInfo
+            ?.takeIf { it.packageName == ConfigContract.TARGET_FX_PACKAGE }
+            ?.sourceDir
+            ?: runCatching {
+                context.packageManager.getApplicationInfo(ConfigContract.TARGET_FX_PACKAGE, 0).sourceDir
+            }.getOrNull()
+        val realSha1 = apkPath
+            ?.takeIf { it.isNotBlank() }
+            ?.let { ApkSigningCertReader.readSigningSha1(File(it)) }
+        if (!realSha1.isNullOrEmpty()) {
+            return realSha1
+        }
+        return getPackageManagerSha1(context)
     }
 
     fun install(symbols: ResolvedSymbols, installer: FxHookInstaller) {
@@ -207,6 +224,8 @@ object GoogleDriveOAuthHook {
         val currentId = getCustomClientId(activity)
         val currentSecret = getCustomClientSecret(activity)
         val sha1 = getFxSigningSha1(activity)
+        val pmSha1 = getPackageManagerSha1(activity)
+        val spoofDetected = sha1 != null && pmSha1 != null && !sha1.equals(pmSha1, ignoreCase = true)
 
         val scroll = ScrollView(activity)
         val container = LinearLayout(activity).apply {
@@ -248,6 +267,9 @@ object GoogleDriveOAuthHook {
                 append("2. SHA-1 证书指纹：${sha1 ?: "未能读取"}\n")
                 append("回调 URI：${ConfigContract.TARGET_FX_PACKAGE}:/oauth2redirect\n")
                 append("若 OAuth 同意屏幕处于测试状态，请将登录邮箱加入测试用户。")
+                if (spoofDetected) {
+                    append("\n注：检测到包内签名伪装，已直接读取安装包真实签名。")
+                }
             }
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setTextColor(palette.textSecondary)

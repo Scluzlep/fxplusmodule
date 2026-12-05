@@ -59,6 +59,7 @@ jobs:
           with zipfile.ZipFile(sys.argv[1]) as zf:
               names = set(zf.namelist())
               assert "classes.dex" in names, "classes.dex missing"
+              assert "assets/customtabs_shim.dex" in names, "assets/customtabs_shim.dex missing"
               assert "lib/arm64-v8a/libdexkit.so" in names, "arm64-v8a libdexkit.so missing"
               assert "lib/armeabi-v7a/libdexkit.so" in names, "armeabi-v7a libdexkit.so missing"
               assert "assets/xposed_init" not in names, "legacy assets/xposed_init must be absent"

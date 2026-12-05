@@ -31,6 +31,7 @@ class ModuleConfigTest {
         assertTrue(cfg.enableAndroidDataAccess)
         assertEquals("", cfg.customGoogleDriveClientId)
         assertEquals("", cfg.customGoogleDriveClientSecret)
+        assertFalse(cfg.enableGoogleDriveDirect)
         assertFalse(cfg.debugLogging)
     }
 
@@ -133,15 +134,18 @@ class ModuleConfigTest {
         val raw = ModuleConfig(
             customGoogleDriveClientId = "  123456-abc.apps.googleusercontent.com \n",
             customGoogleDriveClientSecret = "\tsecret-xyz  ",
+            enableGoogleDriveDirect = true,
             updatedAtMs = 3_000L
         )
         val clean = raw.sanitized()
         assertEquals("123456-abc.apps.googleusercontent.com", clean.customGoogleDriveClientId)
         assertEquals("secret-xyz", clean.customGoogleDriveClientSecret)
+        assertTrue(clean.enableGoogleDriveDirect)
 
         assertTrue(raw.sameSettingsAs(clean.copy(updatedAtMs = 9_000L)))
         assertFalse(clean.sameSettingsAs(clean.copy(customGoogleDriveClientId = "other-id")))
         assertFalse(clean.sameSettingsAs(clean.copy(customGoogleDriveClientSecret = "other-secret")))
+        assertFalse(clean.sameSettingsAs(clean.copy(enableGoogleDriveDirect = false)))
 
         val mapRoundTrip = ModuleConfig.fromMap(ModuleConfig.toMap(raw))
         assertEquals(clean, mapRoundTrip)
@@ -156,6 +160,7 @@ class ModuleConfigTest {
             "secret-xyz",
             prefs.getString(ConfigContract.KEY_GOOGLE_DRIVE_CLIENT_SECRET, "")
         )
+        assertTrue(prefs.getBoolean(ConfigContract.KEY_ENABLE_GOOGLE_DRIVE_DIRECT, false))
 
         val restored = ModuleConfig.fromSharedPreferences(prefs)
         assertEquals(clean, restored)
